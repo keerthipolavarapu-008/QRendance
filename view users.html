@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>View Users - QRendance Admin</title>
+<link rel="stylesheet" href="styles.css">
+<script src="common.js"></script>
+<style>
+body {
+  font-family:'Segoe UI',sans-serif;
+  margin:0; padding:0;
+  background:linear-gradient(135deg,#DBE6FD,#234C6A);
+  color:#234C6A; display:flex; flex-direction:column; min-height:100vh;
+}
+header {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:20px 50px; background:rgba(35,76,106,0.95); color:white;
+}
+header .title { font-size:36px; font-weight:900; }
+header .logout { font-size:16px; font-weight:700; padding:10px 20px; border:none; border-radius:10px; cursor:pointer; background:#DBE6FD; color:#234C6A; }
+header .logout:hover { background:#AFCBFF; }
+
+main { flex:1; padding:40px; display:flex; justify-content:center; flex-direction:column; align-items:center; }
+.card {
+  background:white; padding:30px; border-radius:20px;
+  box-shadow:0 20px 50px rgba(0,0,0,0.25);
+  width:90%; max-width:1000px;
+}
+h2 { color:#234C6A; font-size:28px; margin-bottom:20px; text-align:center; }
+
+table {
+  width:100%; border-collapse:collapse; margin-top:20px;
+}
+table th, table td {
+  border:1px solid #ddd; padding:10px; text-align:left;
+}
+table th {
+  background:#234C6A; color:white;
+}
+table tr:nth-child(even) {
+  background:#f2f2f2;
+}
+.message { margin-top:15px; text-align:center; font-weight:600; }
+
+/* Back button */
+/* Back button using your colors */
+.back-btn {
+  margin-top: 25px;
+  padding: 12px 28px;
+  font-size: 16px;
+  font-weight: 600;
+  border: none;
+  border-radius: 10px;
+  background: #DBE6FD; /* Your original light blue */
+  color: #234C6A;     /* Your original dark blue text */
+  cursor: pointer;
+  transition: 0.3s;
+}
+.back-btn:hover {
+  background: #AFCBFF; /* Slightly darker/lighter blue on hover */
+}
+
+</style>
+</head>
+<body onload="requireAdminAuth(); loadUsers();">
+
+<header>
+  <div class="title">QRendance Admin</div>
+  <button class="logout" onclick="logoutAdmin()">Logout</button>
+</header>
+
+<main>
+  <div class="card">
+    <h2>All Users</h2>
+    <div id="msg" class="message"></div>
+    <table id="usersTable">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Contact</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <button class="back-btn" onclick="window.location.href='admin.html'">Back</button>
+  </div>
+</main>
+
+<script>
+async function loadUsers() {
+  const msg = document.getElementById('msg');
+  const tbody = document.querySelector('#usersTable tbody');
+  tbody.innerHTML = '';
+  msg.textContent = 'Loading...';
+
+  try {
+    const users = await apiGet('/auth/');
+    msg.textContent = '';
+    if (!users || users.length === 0) {
+      msg.textContent = 'No users found';
+      return;
+    }
+    users.forEach(u => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${u.id}</td>
+        <td>${u.name}</td>
+        <td>${u.email}</td>
+        <td>${u.contact}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  } catch(err) {
+    msg.textContent = err?.message || 'Failed to load users';
+  }
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard - QRendance</title>
+<link rel="stylesheet" href="styles.css">
+<script src="common.js"></script>
+
+<style>
+body {
+  font-family:'Segoe UI',sans-serif;
+  margin:0; padding:0;
+  background:linear-gradient(135deg,#DBE6FD,#234C6A);
+  color:#234C6A;
+  display:flex; flex-direction:column; min-height:100vh;
+}
+
+/* Header */
+header {
+  background:rgba(35,76,106,0.95);
+  color:white;
+  padding:20px 50px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  box-shadow:0 4px 20px rgba(0,0,0,0.25);
+}
+header .left {
+  font-size:28px;
+  font-weight:800;
+}
+header .right a {
+  background:#DBE6FD;
+  color:#234C6A;
+  padding:10px 20px;
+  border-radius:10px;
+  text-decoration:none;
+  font-weight:700;
+  font-size:16px;
+  transition:0.3s;
+}
+header .right a:hover {
+  background:#AFCBFF;
+}
+
+/* Main */
+main {
+  flex:1;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  padding:50px 15px;
+}
+.card {
+  background:white;
+  padding:40px 50px;
+  border-radius:20px;
+  box-shadow:0 20px 50px rgba(0,0,0,0.25);
+  text-align:center;
+  width:650px;
+  max-width:95%;
+}
+.card h2 {
+  margin-bottom:40px;
+  font-size:28px;
+  color:#234C6A;
+}
+
+/* Buttons */
+.buttons {
+  display:flex;
+  justify-content:center;
+  flex-wrap:wrap;
+  gap:30px;
+}
+.buttons button {
+  padding:15px 25px;
+  font-size:18px;
+  font-weight:700;
+  border:none;
+  border-radius:12px;
+  background:#234C6A;
+  color:#DBE6FD;
+  cursor:pointer;
+  box-shadow:0 5px 12px rgba(0,0,0,0.25);
+  transition:all 0.3s ease;
+  min-width:200px;
+}
+.buttons button:hover {
+  background:#1B3550;
+  transform:translateY(-3px);
+  box-shadow:0 8px 16px rgba(0,0,0,0.3);
+}
+
+/* Footer */
+footer {
+  background:rgba(35,76,106,0.95);
+  color:white;
+  text-align:center;
+  padding:18px;
+  font-size:15px;
+  font-weight:500;
+  box-shadow:0 -4px 15px rgba(0,0,0,0.25);
+}
+
+/* Responsive */
+@media (max-width:700px) {
+  header { flex-direction:column; gap:10px; text-align:center; }
+  .card { padding:30px 20px; }
+  .buttons { flex-direction:column; gap:20px; }
+}
+</style>
+</head>
+
+<body onload="requireUserAuth()">
+<header>
+  <div class="left">Welcome, <span id="userName"></span></div>
+  <div class="right"><a href="#" onclick="logoutUser()">Logout</a></div>
+</header>
+
+<main>
+  <div class="card">
+    <h2>Dashboard</h2>
+    <div class="buttons">
+      <a href="mark.html"><button>Mark Attendance</button></a>
+      <a href="average.html"><button>Average Calculation</button></a>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div><strong>Contact us:</strong> support@example.com | +1-555-0100 | <strong>Help:</strong> See FAQ</div>
+</footer>
+
+<script>
+const user = getUser();
+document.getElementById('userName').textContent = user?.name || 'User';
+</script>
+</body>
+</html>

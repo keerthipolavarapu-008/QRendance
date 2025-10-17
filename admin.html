@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin - QRendance</title>
+<style>
+body {
+  font-family: 'Segoe UI', sans-serif;
+  margin:0; padding:0;
+  background: linear-gradient(135deg, #DBE6FD, #234C6A);
+  color: #234C6A;
+  display:flex; flex-direction:column;
+  min-height:100vh;
+}
+
+/* Header */
+header {
+  display:flex; justify-content: space-between; align-items:center;
+  padding:20px 50px;
+  background: rgba(35,76,106,0.95);
+  color:white;
+}
+header .title { font-size:36px; font-weight:900; }
+header .logout { font-size:16px; font-weight:700; padding:10px 20px; border:none; border-radius:10px; cursor:pointer; background:#DBE6FD; color:#234C6A; transition:0.3s; }
+header .logout:hover { background:#AFCBFF; }
+
+/* Main content */
+main { flex:1; display:flex; justify-content:center; align-items:center; }
+.button-container { display:flex; flex-direction: column; gap:25px; text-align:center; }
+
+/* Buttons */
+.admin-btn {
+  padding:20px 40px;
+  font-size:22px;
+  font-weight:700;
+  border:none;
+  border-radius:15px;
+  cursor:pointer;
+  background:#234C6A;
+  color:#DBE6FD;
+  box-shadow: 0 6px 15px rgba(0,0,0,0.25);
+  transition:0.3s;
+}
+.admin-btn:hover {
+  background:#1B3550;
+  transform: translateY(-3px);
+  box-shadow: 0 8px 18px rgba(0,0,0,0.3);
+}
+
+/* Footer */
+footer { text-align:center; padding:12px 0; background:#234C6A; color:#DBE6FD; font-size:14px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title">QRendance Admin</div>
+  <button class="logout" onclick="logout()">Logout</button>
+</header>
+
+<main>
+  <div class="button-container">
+    <button class="admin-btn" onclick="window.location.href='view users.html'">View Users</button>
+    <button class="admin-btn" onclick="window.location.href='view.html'">View Attendance</button>
+    <button class="admin-btn" onclick="window.location.href='update.html'">Update User</button>
+    <button class="admin-btn" onclick="window.location.href='delete.html'">Delete User</button>
+  </div>
+</main>
+
+<footer>
+  &copy; 2025 QRendance Admin | Support: support@example.com
+</footer>
+
+<script>
+// Check admin login
+window.addEventListener('load', () => {
+  if (!localStorage.getItem('adminAuth')) {
+    window.location.href = 'admin-login.html';
+  }
+});
+
+// Logout
+function logout() {
+  localStorage.removeItem('adminAuth');
+  window.location.href = 'admin-login.html';
+}
+</script>
+
+</body>
+</html>

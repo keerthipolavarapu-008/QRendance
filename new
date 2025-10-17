@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Average Attendance - QRendance</title>
+<style>
+body { font-family:'Segoe UI',sans-serif; margin:0; padding:0; background:linear-gradient(135deg,#DBE6FD,#234C6A); color:#234C6A; display:flex; flex-direction:column; min-height:100vh; }
+header { background:rgba(35,76,106,0.95); color:white; padding:20px 50px; display:flex; justify-content:space-between; align-items:center; box-shadow:0 4px 20px rgba(0,0,0,0.25); }
+header .title { font-size:28px; font-weight:800; }
+header .logout { background:#DBE6FD; color:#234C6A; padding:10px 20px; border-radius:10px; font-weight:700; border:none; cursor:pointer; }
+header .logout:hover { background:#AFCBFF; }
+main { flex:1; display:flex; justify-content:center; align-items:center; padding:40px 20px; }
+.card { background:white; padding:40px; border-radius:20px; box-shadow:0 20px 50px rgba(0,0,0,0.25); width:650px; text-align:center; }
+.toolbar { display:flex; flex-direction:column; gap:10px; margin-bottom:20px; }
+.toolbar .line { display:flex; justify-content:center; gap:10px; flex-wrap:wrap; }
+.toolbar select, .toolbar button { padding:10px; border-radius:10px; border:1px solid #234C6A; font-size:16px; }
+.toolbar button { background:#234C6A; color:#DBE6FD; border:none; cursor:pointer; transition:0.3s; }
+.toolbar button:hover { background:#1B3550; }
+#stats { margin-top:15px; font-weight:600; font-size:16px; }
+canvas { margin-top:20px; }
+.message { margin-top:10px; font-size:14px; font-weight:500; color:#111827; }
+footer { background:rgba(35,76,106,0.95); color:white; text-align:center; padding:18px; font-size:15px; font-weight:500; }
+</style>
+</head>
+<body onload="init()">
+
+<header>
+  <div class="title">QRendance</div>
+  <button class="logout" onclick="logout()">Logout</button>
+</header>
+
+<main>
+<div class="card">
+  <h2>Average Attendance</h2>
+  <div class="toolbar">
+    <!-- Line 1: Student selector -->
+    <div class="line">
+      <select id="student" style="min-width:250px;"></select>
+    </div>
+    <!-- Line 2: Month Start, Month End, Load -->
+    <div class="line">
+      <select id="monthStart"></select>
+      <select id="monthEnd"></select>
+      <button onclick="loadStats()">Load</button>
+    </div>
+  </div>
+
+  <div id="stats">Select a student and months to view attendance</div>
+  <canvas id="pie" width="300" height="300"></canvas>
+  <div class="message">Attendance is tracked starting from October 2025 (Sundays excluded)</div>
+</div>
+</main>
+
+<footer>
+  <div><strong>Contact us:</strong> support@example.com | +1-555-0100</div>
+</footer>
+
+<script>
+const apiBase = 'http://localhost:4000/api';
+let token = localStorage.getItem('token');
+
+function logout() { localStorage.removeItem('token'); window.location.href='login.html'; }
+function requireAuth() { if(!token) window.location.href='login.html'; }
+
+// --------------------- Init ---------------------
+async function init() {
+  requireAuth();
+  await loadStudents();
+  loadMonths('monthStart');
+  loadMonths('monthEnd');
+}
+
+// --------------------- Load Students ---------------------
+async function loadStudents() {
+  try {
+    const res = await fetch(apiBase + '/students', { headers:{ Authorization:'Bearer '+token }});
+    const data = await res.json();
+    const sel=document.getElementById('student');
+    sel.innerHTML='<option value="">-- Choose student --</option>';
+    data.forEach(s => {
+      const o=document.createElement('option'); 
+      o.value=s.id; 
+      o.textContent=`${s.name} (${s.email})`; 
+      sel.appendChild(o);
+    });
+  } catch(e){ document.getElementById('stats').textContent='Error loading students'; }
+}
+
+// --------------------- Load Months ---------------------
+function loadMonths(id){
+  const sel = document.getElementById(id);
+  sel.innerHTML = '';
+  const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const startYear = 2025;
+  const today = new Date();
+
+  for(let y = startYear; y <= today.getFullYear(); y++){
+    monthNames.forEach((name,index)=>{
+      const value = `${y}-${String(index+1).padStart(2,'0')}`;
+      const o = document.createElement('option');
+      o.value = value;
+      o.textContent = `${name} ${y}`;
+      if(today.getFullYear()===y && today.getMonth()===index) o.selected=true;
+      sel.appendChild(o);
+    });
+  }
+}
+
+// --------------------- Load Stats ---------------------
+async function loadStats(){
+  const studentId = document.getElementById('student').value;
+  const start = document.getElementById('monthStart').value;
+  const end = document.getElementById('monthEnd').value;
+  if(!studentId || !start || !end) return;
+
+  // Build months array between start and end
+  const months = [];
+  let [yS, mS] = start.split('-').map(Number);
+  let [yE, mE] = end.split('-').map(Number);
+  let y = yS, m = mS;
+
+  while(y<yE || (y===yE && m<=mE)){
+    months.push(`${y}-${String(m).padStart(2,'0')}`);
+    m++;
+    if(m>12){ m=1; y++; }
+  }
+
+  document.getElementById('stats').textContent = 'Loading...';
+
+  try {
+    const res = await fetch(`${apiBase}/attendance/average/${studentId}?months=${months.join(',')}`, 
+                            { headers:{ Authorization:'Bearer '+token }});
+    const data = await res.json();
+    const { presentDays, totalDays, presentPct, startFrom } = data;
+
+    document.getElementById('stats').innerHTML = `
+      <div><strong>Present:</strong> ${presentDays} / ${totalDays} days</div>
+      <div><strong>Attendance:</strong> ${presentPct.toFixed(1)}%</div>
+      <div><strong>Attendance tracked since:</strong> ${startFrom}</div>
+    `;
+
+    animatePie(presentPct);
+  } catch(err){
+    console.error(err);
+    document.getElementById('stats').textContent = 'Error fetching details';
+  }
+}
+
+// --------------------- Animate Pie ---------------------
+function animatePie(pct){
+  const ctx = document.getElementById('pie').getContext('2d');
+  let progress = 0;
+  const animate = () => {
+    ctx.clearRect(0,0,300,300);
+    const angle = 2 * Math.PI * progress * (pct/100);
+    ctx.fillStyle = '#10b981';
+    ctx.beginPath();
+    ctx.moveTo(150,150);
+    ctx.arc(150,150,120,0,angle);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath();
+    ctx.moveTo(150,150);
+    ctx.arc(150,150,120,angle,2*Math.PI);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#111827';
+    ctx.font = '16px Segoe UI';
+    ctx.textAlign = 'center';
+    ctx.fillText(`Present: ${pct.toFixed(1)}%`, 150, 160);
+
+    if(progress < 1){ progress += 0.02; requestAnimationFrame(animate);}
+  }
+  animate();
+}
+
+window.addEventListener('load', init);
+</script>
+</body>
+</html>            
+
+
+
+
+
+
+
+router.get("/average/:userId", async (req, res) => {
+  const db = getDb(req);
+  const userId = req.params.userId;
+  const months = req.query.months ? req.query.months.split(",") : [];
+
+  try {
+    // Check user exists
+    const [userRows] = await db.query("SELECT created_at FROM users WHERE id = ?", [userId]);
+    if (!userRows.length) return res.status(404).json({ message: "User not found" });
+
+    const startFrom = new Date("2025-10-01"); // Attendance tracking start
+
+    // Get all attendance dates for this user
+    const [attRows] = await db.query(
+      "SELECT DATE(marked_at) AS date FROM attendance WHERE user_id = ?",
+      [userId]
+    );
+
+    // Normalize attendance dates
+    const attendanceDates = attRows.map(r => r.date.toISOString().slice(0,10));
+
+    // Default to current month if none selected
+    const today = new Date();
+    if (months.length === 0) {
+      months.push(`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}`);
+    }
+
+    let totalDays = 0;
+    let presentDays = 0;
+
+    // Iterate over selected months
+    months.forEach(m => {
+      const [y, mo] = m.split("-").map(Number);
+      const monthStart = new Date(y, mo - 1, 1);
+      const monthEnd = new Date(y, mo, 0);
+
+      for (let day = new Date(monthStart); day <= monthEnd; day.setDate(day.getDate() + 1)) {
+        const weekday = day.getDay();
+        if (day >= startFrom && weekday !== 0) { // skip Sundays
+          totalDays++;
+          const dayStr = `${day.getFullYear()}-${String(day.getMonth()+1).padStart(2,'0')}-${String(day.getDate()).padStart(2,'0')}`;
+          if (attendanceDates.includes(dayStr)) presentDays++;
+        }
+      }
+    });
+
+    const presentPct = totalDays ? (presentDays / totalDays) * 100 : 0;
+
+    res.json({ presentDays, totalDays, presentPct, startFrom: startFrom.toISOString().slice(0,10) });
+  } catch (err) {
+    console.error("Error calculating average:", err);
+    res.status(500).json({ message: "Server error" });
+  }
+});

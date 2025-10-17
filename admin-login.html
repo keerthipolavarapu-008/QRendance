@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin Login - QRendance</title>
+<style>
+body {
+  font-family:'Segoe UI',sans-serif;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  height:100vh;  
+  background: linear-gradient(135deg, #DBE6FD, #234C6A);
+  margin: 0;
+}
+.card {
+  background:white;
+  padding:40px;
+  border-radius:20px;
+  width:350px;
+  max-width:90%;
+  text-align:center;
+  box-shadow:0 20px 50px rgba(0,0,0,0.25);
+}
+.card h2 {
+  color:#234C6A;
+  margin-bottom:25px;
+}
+.card input {
+  width:90%;
+  padding:12px;
+  margin:10px 0;
+  border-radius:8px;
+  border:1px solid #ccc;
+  font-size:16px;
+}
+.card button {
+  width:95%;
+  padding:12px;
+  margin-top:15px;
+  border:none;
+  border-radius:10px;
+  background:#234C6A;
+  color:white;
+  font-weight:bold;
+  font-size:16px;
+  cursor:pointer;
+  transition: 0.3s;
+}
+.card button:hover { background:#1B3550; }
+.error { color:red; margin-top:10px; font-weight:bold; font-size:14px; }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h2>Admin Login</h2>
+  <input type="text" id="username" placeholder="Username">
+  <input type="password" id="password" placeholder="Password">
+  <div class="error" id="msg"></div>
+  <button onclick="loginAdmin()">Login</button>
+</div>
+
+<script>
+// Fixed admin credentials
+const ADMIN_USERNAME = 'Keerthi';
+const ADMIN_PASSWORD = '12345';
+
+function loginAdmin() {
+  const user = document.getElementById('username').value.trim();
+  const pass = document.getElementById('password').value.trim();
+  const msg = document.getElementById('msg');
+  msg.textContent = '';
+
+  if(user === ADMIN_USERNAME && pass === ADMIN_PASSWORD) {
+    localStorage.setItem('adminAuth', 'true'); // mark admin as logged in
+    window.location.href = 'admin.html';       // redirect to dashboard
+  } else {
+    msg.textContent = 'Invalid username or password';
+  }
+}
+</script>
+
+</body>
+</html>

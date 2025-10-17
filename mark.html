@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mark Attendance - QRendance</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="common.js"></script>
+  <script src="https://unpkg.com/html5-qrcode" defer></script>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(135deg, #DBE6FD, #234C6A);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 50px;
+      background: rgba(35, 76, 106, 0.95);
+      color: white;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+    header .title { font-size: 42px; font-weight: 900; letter-spacing: 2px; }
+    header .logout {
+      font-size: 16px; font-weight: 700; color: #234C6A;
+      background: #DBE6FD; padding: 10px 22px; border-radius: 10px;
+      border: none; cursor: pointer; text-decoration: none; display: inline-block;
+      transition: 0.3s;
+    }
+    header .logout:hover { background: #AFCBFF; transform: translateY(-2px); }
+    main { flex: 1; display: flex; justify-content: center; align-items: center; padding: 40px 20px; }
+    .card {
+      background: white; padding: 50px 45px; border-radius: 25px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.25); text-align: center;
+      width: 480px; max-width: 95%;
+    }
+    h2 { color: #234C6A; margin-bottom: 30px; font-size: 32px; font-weight: 700; }
+    #reader { width: 320px; margin: 0 auto 20px auto; border-radius: 18px; overflow: hidden; box-shadow: 0 6px 18px rgba(0,0,0,0.25); }
+    #result {
+      margin-top: 25px; padding: 20px; border-radius: 15px; background: #DBE6FD;
+      color: #234C6A; font-weight: 600; font-size: 16px; display: none;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.15); opacity: 0; transform: translateY(30px);
+      transition: all 0.5s ease; position: relative;
+    }
+    #result::before { content: '✔'; font-size: 24px; color: green; margin-right: 10px; vertical-align: middle; }
+    #result.show { display: block; opacity: 1; transform: translateY(0); }
+    .btn-back {
+      margin-top: 30px; padding: 14px 30px; background: #234C6A; color: white;
+      font-weight: bold; border: none; border-radius: 15px; cursor: pointer;
+      font-size: 17px; box-shadow: 0 6px 12px rgba(0,0,0,0.2);
+    }
+    .btn-back:hover { background: #1B3550; transform: translateY(-2px); }
+    footer { text-align: center; padding: 12px 0; font-size: 13px; color: #234C6A; background: rgba(255,255,255,0.1); margin-top: auto; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="title">QRendance</div>
+    <a class="logout" href="#" onclick="logoutUser()">Logout</a>
+  </header>
+
+  <main>
+    <div class="card">
+      <h2>Mark Attendance</h2>
+      <div id="reader"></div>
+      <div id="result"></div>
+      <button class="btn-back" onclick="window.location.href='dashboard.html'">Back to Dashboard</button>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container">
+      <strong>Contact us:</strong> support@example.com | +1-555-0100
+    </div>
+  </footer>
+
+  <script>
+    // Require user to be logged in
+    requireUserAuth();
+    const user = getUser();
+
+    // Show messages
+    function showResult(message, { type='success', duration=4000 }={}) {
+      const resultDiv = document.getElementById('result');
+      resultDiv.innerHTML = message;
+      if(type==='error') { resultDiv.style.background='#F8D7DA'; resultDiv.style.color='#842029'; }
+      else { resultDiv.style.background='#DBE6FD'; resultDiv.style.color='#234C6A'; }
+      resultDiv.classList.add('show');
+      if(duration>0) setTimeout(()=>resultDiv.classList.remove('show'), duration);
+    }
+
+    // QR scan callback
+    async function onScanSuccess(decodedText) {
+      if(!decodedText) return;
+      let payload;
+      try { payload = typeof decodedText==='string'? JSON.parse(decodedText): decodedText; }
+      catch { showResult('Invalid QR scanned.', {type:'error', duration:3000}); return; }
+
+      const scannedUserId = payload.userId || payload.id || null;
+      if(!scannedUserId) { showResult('Invalid QR content.', {type:'error', duration:3000}); return; }
+      if(Number(scannedUserId)!==Number(user.id)) {
+        showResult('This QR code is not assigned to you.', {type:'error', duration:3000}); return;
+      }
+
+      try {
+        const data = await apiPost('/attendance/mark', { qr: decodedText });
+        showResult(`
+          <div>Hi <strong>${user.name}</strong>, your attendance has been marked successfully!</div>
+          <div style="margin-top:8px"><strong>Date:</strong> ${data.date} &nbsp; | &nbsp; <strong>Time:</strong> ${data.time}</div>
+          <div style="margin-top:6px"><strong>Day:</strong> ${data.day}</div>
+        `, {type:'success', duration:5000});
+      } catch(err) {
+        showResult(err?.message || 'Server error while marking attendance.', {type:'error', duration:3500});
+      }
+    }
+
+    // Initialize QR scanner
+    window.addEventListener('load', () => {
+      const html5QrCode = new Html5Qrcode('reader');
+      const config = { fps: 10, qrbox: 250 };
+      Html5Qrcode.getCameras().then(devices=>{
+        if(devices && devices.length) html5QrCode.start(devices[0].id, config, onScanSuccess);
+        else document.getElementById('reader').textContent = 'No camera found.';
+      }).catch(err=>{
+        console.warn('Camera error:', err);
+        document.getElementById('reader').textContent = 'Camera permission denied or not available.';
+      });
+    });
+  </script>
+
+</body>
+</html>
